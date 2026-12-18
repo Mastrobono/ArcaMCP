@@ -29,6 +29,7 @@ const expected: Record<string, Record<string, boolean>> = {
   get_options_types: readOnlyAfip,
   get_tax_types: readOnlyAfip,
   get_tax_condition_types: readOnlyAfip,
+  get_server_status: readOnlyAfip,
 };
 
 describe("tool annotations", () => {

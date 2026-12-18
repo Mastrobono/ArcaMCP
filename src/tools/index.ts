@@ -13,3 +13,4 @@ export { GetTaxTypesTool } from "./GetTaxTypesTool/GetTaxTypesTool.js";
 export { GetTaxConditionTypesTool } from "./GetTaxConditionTypesTool/GetTaxConditionTypesTool.js";
 export { GetVoucherInfoTool } from "./GetVoucherInfoTool/GetVoucherInfoTool.js";
 export { GetCertificateStatusTool } from "./GetCertificateStatusTool/GetCertificateStatusTool.js";
+export { GetServerStatusTool } from "./GetServerStatusTool/GetServerStatusTool.js";

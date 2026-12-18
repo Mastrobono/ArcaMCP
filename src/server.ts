@@ -16,6 +16,7 @@ import {
   GetTaxConditionTypesTool,
   GetVoucherInfoTool,
   GetCertificateStatusTool,
+  GetServerStatusTool,
 } from "./tools/index.js";
 import { CreateVoucherPrompt } from "./prompts/index.js";
 import { createCertificatePreflight } from "./services/certificate/certificatePreflight.js";
@@ -68,6 +69,7 @@ export function createServer(
   registerTool(GetTaxTypesTool);
   registerTool(GetTaxConditionTypesTool);
   registerTool(GetCertificateStatusTool, false);
+  registerTool(GetServerStatusTool, false);
 
   server.registerPrompt(CreateVoucherPrompt.name, CreateVoucherPrompt.metadata, (args) =>
     CreateVoucherPrompt.build(args),

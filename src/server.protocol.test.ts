@@ -15,6 +15,7 @@ const TOOL_NAMES = [
   "get_last_voucher",
   "get_options_types",
   "get_sales_points",
+  "get_server_status",
   "get_tax_condition_types",
   "get_tax_types",
   "get_voucher_info",
@@ -85,6 +86,18 @@ describe("MCP server", () => {
     expect(mocks.electronicBilling.getSalesPoints).toHaveBeenCalledOnce();
     expect(result.isError).toBeUndefined();
     expect(result.structuredContent).toEqual({ items: [] });
+  });
+
+  it("get_server_status returns FEDummy's answer", async () => {
+    const status = { AppServer: "OK", DbServer: "OK", AuthServer: "OK" };
+    mocks.electronicBilling.getServerStatus.mockResolvedValue(status);
+
+    const result = await (
+      await connectClient()
+    ).callTool({ name: "get_server_status", arguments: {} });
+
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent).toEqual(status);
   });
 
   it("does not validate error results against the output schema", async () => {
