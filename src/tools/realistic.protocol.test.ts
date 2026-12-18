@@ -5,40 +5,6 @@ const mocks = getMocks();
 
 // Shapes AFIP really returns: a valid response must never become an output validation error.
 describe("structured output with realistic AFIP payloads", () => {
-  it("accepts empty cells in Mis Comprobantes rows", async () => {
-    const details = {
-      id: "a1",
-      status: "complete",
-      data: [{ "Fecha de Emisión": "2026-06-14", "Tipo Cambio": null, "Imp. Total": 100 }],
-    };
-    mocks.afip.GetAutomationDetails.mockResolvedValue(details);
-
-    const result = await (
-      await connectClient()
-    ).callTool({ name: "get_automation_details", arguments: { id: "a1" } });
-
-    expect(mocks.afip.GetAutomationDetails).toHaveBeenCalledOnce();
-    expect(result.isError).toBeUndefined();
-    expect(result.structuredContent).toEqual(details);
-  });
-
-  it("accepts a taxpayer with a single domicilio object", async () => {
-    const taxpayer = {
-      idPersona: 20123456789,
-      razonSocial: "ACME SA",
-      domicilio: { tipoDomicilio: "FISCAL", direccion: "Calle 1" },
-    };
-    mocks.afip.RegisterScopeThirteen.getTaxpayerDetails.mockResolvedValue(taxpayer);
-
-    const result = await (
-      await connectClient()
-    ).callTool({ name: "get_taxpayer_details", arguments: { taxId: 20123456789 } });
-
-    expect(mocks.afip.RegisterScopeThirteen.getTaxpayerDetails).toHaveBeenCalledOnce();
-    expect(result.isError).toBeUndefined();
-    expect(result.structuredContent).toEqual(taxpayer);
-  });
-
   it("documents the ResultGet envelope that FEParamGetCotizacion returns", async () => {
     const rate = { ResultGet: { MonId: "DOL", MonCotiz: 1200.5, FchCotiz: "20260614" } };
     mocks.electronicBilling.executeRequest.mockResolvedValue(rate);

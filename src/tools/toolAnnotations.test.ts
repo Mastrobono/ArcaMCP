@@ -16,17 +16,9 @@ const expected: Record<string, Record<string, boolean>> = {
     idempotentHint: false,
     openWorldHint: true,
   },
-  create_pdf: {
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: false,
-    openWorldHint: true,
-  },
   get_certificate_status: { readOnlyHint: true, openWorldHint: false },
   get_last_voucher: readOnlyAfip,
   get_voucher_info: readOnlyAfip,
-  get_taxpayer_details: readOnlyAfip,
-  get_cuit_from_dni: readOnlyAfip,
   get_sales_points: readOnlyAfip,
   get_voucher_types: readOnlyAfip,
   get_concept_types: readOnlyAfip,
@@ -37,8 +29,6 @@ const expected: Record<string, Record<string, boolean>> = {
   get_options_types: readOnlyAfip,
   get_tax_types: readOnlyAfip,
   get_tax_condition_types: readOnlyAfip,
-  mis_comprobantes: readOnlyAfip,
-  get_automation_details: readOnlyAfip,
 };
 
 describe("tool annotations", () => {

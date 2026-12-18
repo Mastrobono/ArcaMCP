@@ -5,13 +5,10 @@ const mocks = getMocks();
 
 const TOOL_NAMES = [
   "create_next_voucher",
-  "create_pdf",
   "create_voucher",
   "get_aliquot_types",
-  "get_automation_details",
   "get_certificate_status",
   "get_concept_types",
-  "get_cuit_from_dni",
   "get_currencies_types",
   "get_document_types",
   "get_exchange_rate",
@@ -20,10 +17,8 @@ const TOOL_NAMES = [
   "get_sales_points",
   "get_tax_condition_types",
   "get_tax_types",
-  "get_taxpayer_details",
   "get_voucher_info",
   "get_voucher_types",
-  "mis_comprobantes",
 ];
 
 describe("MCP server", () => {

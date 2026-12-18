@@ -13,6 +13,6 @@
     "rootDir": "src",
     "types": ["node"]
   },
-  "include": ["src/**/*", "templates/**/*", "docs/**/*"],
+  "include": ["src/**/*", "docs/**/*"],
   "exclude": ["node_modules", "dist"]
 }

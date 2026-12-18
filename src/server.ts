@@ -15,11 +15,6 @@ import {
   GetTaxTypesTool,
   GetTaxConditionTypesTool,
   GetVoucherInfoTool,
-  GetTaxpayerDetailsTool,
-  CreatePDFTool,
-  GetCuitFromDniTool,
-  MisComprobantesTool,
-  GetAutomationDetailsTool,
   GetCertificateStatusTool,
 } from "./tools/index.js";
 import { CreateVoucherPrompt } from "./prompts/index.js";
@@ -62,9 +57,6 @@ export function createServer(
   registerTool(CreateVoucherTool);
   registerTool(CreateNextVoucherTool);
   registerTool(GetVoucherInfoTool);
-  registerTool(GetTaxpayerDetailsTool);
-  registerTool(GetCuitFromDniTool);
-  registerTool(CreatePDFTool);
   registerTool(GetSalesPointsTool);
   registerTool(GetVoucherTypesTool);
   registerTool(GetConceptTypesTool);
@@ -75,8 +67,6 @@ export function createServer(
   registerTool(GetOptionsTypesTool);
   registerTool(GetTaxTypesTool);
   registerTool(GetTaxConditionTypesTool);
-  registerTool(MisComprobantesTool);
-  registerTool(GetAutomationDetailsTool);
   registerTool(GetCertificateStatusTool, false);
 
   server.registerPrompt(CreateVoucherPrompt.name, CreateVoucherPrompt.metadata, (args) =>

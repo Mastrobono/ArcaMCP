@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { VoucherSchema } from "./CreateVoucherTool/CreateVoucherTool.schemas.js";
 import { NextVoucherSchema } from "./CreateNextVoucherTool/CreateNextVoucherTool.schemas.js";
-import { GetAutomationDetailsInputSchema } from "./GetAutomationDetailsTool/GetAutomationDetailsTool.schemas.js";
-import { GetCuitFromDniToolSchema } from "./GetCuitFromDniTool/GetCuitFromDniTool.schemas.js";
 import { GetExchangeRateSchema } from "./GetExchangeRateTool/GetExchangeRateTool.schemas.js";
 import { GetLastVoucherSchema } from "./GetLastVoucherTool/GetLastVoucherTool.schemas.js";
-import { GetTaxpayerDetailsSchema } from "./GetTaxpayerDetailsTool/GetTaxpayerDetailsTool.schemas.js";
 import { GetVoucherInfoSchema } from "./GetVoucherInfoTool/GetVoucherInfoTool.schemas.js";
 
 describe("isolated tool schemas", () => {
@@ -64,18 +61,6 @@ describe("isolated tool schemas", () => {
       valid: { CbteNro: 1, PtoVta: 1, CbteTipo: 11 },
       invalid: { CbteNro: 0, PtoVta: 1, CbteTipo: 11 },
     },
-    {
-      name: "taxpayer details lookup params",
-      schema: GetTaxpayerDetailsSchema,
-      valid: { taxId: 20123456789 },
-      invalid: { taxId: "20123456789" },
-    },
-    {
-      name: "CUIT from DNI lookup params",
-      schema: GetCuitFromDniToolSchema,
-      valid: { nationalId: 12345678 },
-      invalid: { nationalId: "12345678" },
-    },
   ])("validates $name", ({ schema, valid, invalid }) => {
     expect(schema.safeParse(valid).success).toBe(true);
     expect(schema.safeParse(invalid).success).toBe(false);
@@ -95,12 +80,5 @@ describe("isolated tool schemas", () => {
         FchCotiz: "2026-06-14",
       }).success,
     ).toBe(false);
-  });
-
-  it("defaults non-blocking automation lookups and rejects blank ids", () => {
-    const parsed = GetAutomationDetailsInputSchema.parse({ id: "automation-123" });
-
-    expect(parsed.wait).toBe(false);
-    expect(GetAutomationDetailsInputSchema.safeParse({ id: "" }).success).toBe(false);
   });
 });

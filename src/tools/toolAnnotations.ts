@@ -16,11 +16,3 @@ export const ISSUES_FISCAL_DOCUMENT = {
   idempotentHint: false,
   openWorldHint: true,
 } as const;
-
-/** Creates a new hosted file on every call without altering existing data. */
-export const CREATES_HOSTED_FILE = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: true,
-} as const;
