@@ -22,9 +22,12 @@ function initialize(cwd: string): Promise<{ result: { serverInfo: unknown } }> {
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       const line = stdout.split("\n").find((candidate) => candidate.trim() !== "");
-      if (line && stdout.includes("\n")) {
+      if (line && stdout.includes("\n") && !child.killed) {
+        const response = JSON.parse(line);
+        // Resolve only once the process is gone: Windows refuses to delete a
+        // directory that is still the working directory of a live process.
+        child.once("exit", () => resolve(response));
         child.kill();
-        resolve(JSON.parse(line));
       }
     });
     child.on("error", reject);

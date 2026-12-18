@@ -8,6 +8,10 @@ import { runSetup } from "./setup.js";
 
 const PASSWORD = "clave-fiscal-secreta";
 
+// writeEnvFile leaves plain paths bare and single-quotes the rest, such as the
+// backslashes of a Windows path, so Node's .env parser reads them literally.
+const envPath = (value: string) => (/^[\w./:@+-]+$/.test(value) ? value : `'${value}'`);
+
 function baseConfig(overrides: Partial<ConfigValues> = {}): ConfigValues {
   return {
     CUIT: "20123456789",
@@ -74,15 +78,18 @@ describe("arcamcp setup", () => {
     const key = path.join(h.cwd, "certs", "dev", "dev_private.key");
     expect(fs.readFileSync(cert, "utf8")).toBe("CERT-PEM");
     expect(fs.readFileSync(key, "utf8")).toBe("KEY-PEM");
-    expect(fs.statSync(key).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX permission bits: Node only maps the read-only flag.
+    if (process.platform !== "win32") {
+      expect(fs.statSync(key).mode & 0o777).toBe(0o600);
+    }
 
     expect(fs.readFileSync(path.join(h.cwd, ".env"), "utf8")).toBe(
       [
         "AFIP_CUIT=20123456789",
         "AFIP_CERT_ALIAS=mi-alias",
         "AFIP_SDK_ACCESS_TOKEN=sdk-token",
-        `AFIP_DEV_CERT_PATH=${cert}`,
-        `AFIP_DEV_KEY_PATH=${key}`,
+        `AFIP_DEV_CERT_PATH=${envPath(cert)}`,
+        `AFIP_DEV_KEY_PATH=${envPath(key)}`,
         "AFIP_PRODUCTION=false",
         "",
       ].join("\n"),
@@ -134,8 +141,8 @@ describe("arcamcp setup", () => {
         "AFIP_CUIT=20123456789",
         "AFIP_CERT_ALIAS=mi-alias",
         "AFIP_SDK_ACCESS_TOKEN=sdk-token",
-        `AFIP_PROD_CERT_PATH=${cert}`,
-        `AFIP_PROD_KEY_PATH=${path.join(h.cwd, "certs", "prod", "prod_private.key")}`,
+        `AFIP_PROD_CERT_PATH=${envPath(cert)}`,
+        `AFIP_PROD_KEY_PATH=${envPath(path.join(h.cwd, "certs", "prod", "prod_private.key"))}`,
         "",
       ].join("\n"),
     );

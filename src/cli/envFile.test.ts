@@ -58,7 +58,10 @@ describe("writeEnvFile", () => {
     writeEnvFile(envPath, { B: "2" });
 
     expect(fs.readFileSync(envPath, "utf8")).toBe("A=1\nB=2\n");
-    expect(fs.statSync(envPath).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX permission bits: Node only maps the read-only flag.
+    if (process.platform !== "win32") {
+      expect(fs.statSync(envPath).mode & 0o777).toBe(0o600);
+    }
     expect(fs.readdirSync(directory)).toEqual([".env"]);
   });
 });
