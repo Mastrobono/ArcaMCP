@@ -26,7 +26,7 @@ export interface DoctorDependencies {
 type LinePrefix = "✔" | "⚠" | "✖";
 
 const NO_SALES_POINTS_MESSAGE =
-  "No hay puntos de venta para factura electrónica por web service: dalo de alta en ARCA (Administración de puntos de venta y domicilios, tipo RECE para aplicativo y web services) y volvé a correr `arcamcp doctor`.";
+  "No hay puntos de venta para factura electrónica por web service: dalo de alta en ARCA (Administración de puntos de venta y domicilios) y volvé a correr `arcamcp doctor`.";
 
 const defaultCreateClient = (settings: ArcaSettings): DoctorArcaClient =>
   createArcaClient(settings);
