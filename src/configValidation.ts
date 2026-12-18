@@ -6,21 +6,15 @@ import { z } from "zod";
  */
 export interface ConfigValues {
   CUIT?: string;
-  PASSWORD?: string;
-  CERT_ALIAS?: string;
   DEV_CERT_PATH?: string;
   DEV_KEY_PATH?: string;
   PROD_CERT_PATH?: string;
   PROD_KEY_PATH?: string;
   AFIP_PRODUCTION: boolean;
-  ACCESS_TOKEN?: string;
+  TA_CACHE_PATH?: string;
+  TLS_LEGACY_CIPHERS?: boolean;
 }
 
-/**
- * - "server": what the MCP server needs to talk to AFIP web services.
- * - "automation": what `arcamcp setup` needs to run afipsdk automations.
- */
-export type ConfigPurpose = "server" | "automation";
 
 export class ConfigurationError extends Error {
   readonly code = "CONFIGURATION_ERROR";
@@ -43,24 +37,13 @@ const cuit = required("AFIP_CUIT").pipe(
   z.string().regex(/^\d{11}$/, "AFIP_CUIT debe tener exactamente 11 dígitos, sin guiones."),
 );
 
-function schemaFor(values: ConfigValues, purpose: ConfigPurpose) {
-  if (purpose === "automation") {
-    return z.object({
-      CUIT: cuit,
-      CERT_ALIAS: required("AFIP_CERT_ALIAS"),
-      ACCESS_TOKEN: required(
-        "AFIP_SDK_ACCESS_TOKEN",
-        " (requerida para las automatizaciones de setup)",
-      ),
-    });
-  }
-
+/** What the MCP server needs to talk to ARCA in the active environment. */
+function schemaFor(values: ConfigValues) {
   if (values.AFIP_PRODUCTION) {
     return z.object({
       CUIT: cuit,
       PROD_CERT_PATH: required("AFIP_PROD_CERT_PATH"),
       PROD_KEY_PATH: required("AFIP_PROD_KEY_PATH"),
-      ACCESS_TOKEN: required("AFIP_SDK_ACCESS_TOKEN", " (requerida con AFIP_PRODUCTION=true)"),
     });
   }
 
@@ -72,13 +55,13 @@ function schemaFor(values: ConfigValues, purpose: ConfigPurpose) {
 }
 
 /** Returns one human-readable issue per invalid or missing variable, in declaration order. */
-export function findConfigIssues(values: ConfigValues, purpose: ConfigPurpose): string[] {
-  const result = schemaFor(values, purpose).safeParse(values);
+export function findConfigIssues(values: ConfigValues): string[] {
+  const result = schemaFor(values).safeParse(values);
   return result.success ? [] : result.error.issues.map((issue) => issue.message);
 }
 
-export function assertConfig(values: ConfigValues, purpose: ConfigPurpose): void {
-  const issues = findConfigIssues(values, purpose);
+export function assertConfig(values: ConfigValues): void {
+  const issues = findConfigIssues(values);
   if (issues.length > 0) {
     throw new ConfigurationError(issues);
   }

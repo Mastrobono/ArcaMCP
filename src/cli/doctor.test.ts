@@ -14,8 +14,6 @@ import {
 } from "./__fixtures__/testCertificates.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PASSWORD = "clave-fiscal-de-prueba";
-const ACCESS_TOKEN = "token-afipsdk-de-prueba";
 
 const tempDirectories: string[] = [];
 
@@ -28,12 +26,9 @@ afterEach(() => {
 function productionConfig(overrides: Partial<ConfigValues> = {}): ConfigValues {
   return {
     CUIT: "20123456789",
-    PASSWORD,
-    CERT_ALIAS: "arcamcp-test",
     PROD_CERT_PATH: "./certs/prod/certificado.crt",
     PROD_KEY_PATH: "./certs/prod/clave.key",
     AFIP_PRODUCTION: true,
-    ACCESS_TOKEN,
     ...overrides,
   };
 }
@@ -41,28 +36,25 @@ function productionConfig(overrides: Partial<ConfigValues> = {}): ConfigValues {
 function developmentConfig(overrides: Partial<ConfigValues> = {}): ConfigValues {
   return {
     CUIT: "20123456789",
-    PASSWORD,
-    CERT_ALIAS: "arcamcp-test",
     DEV_CERT_PATH: "./certs/dev/certificado.crt",
     DEV_KEY_PATH: "./certs/dev/clave.key",
     AFIP_PRODUCTION: false,
-    ACCESS_TOKEN,
     ...overrides,
   };
 }
 
 function createFakeClient() {
   return {
-    CreateAutomation: vi.fn(async () => {
-      throw new Error("doctor no debe crear automatizaciones");
+    getServerStatus: vi.fn(async (): Promise<Record<string, unknown>> => ({
+      AppServer: "OK",
+      DbServer: "OK",
+      AuthServer: "OK",
+    })),
+    getVoucherTypes: vi.fn(async (): Promise<unknown[]> => [{ Id: 11, Desc: "Factura C" }]),
+    getSalesPoints: vi.fn(async (): Promise<unknown[]> => [{ Nro: 1 }, { Nro: 2 }]),
+    createVoucher: vi.fn(async () => {
+      throw new Error("doctor no debe emitir");
     }),
-    ElectronicBilling: {
-      getVoucherTypes: vi.fn(async () => [{ Id: 1, Desc: "Factura C" }]),
-      getSalesPoints: vi.fn(async () => [{ Nro: 1 }, { Nro: 2 }]),
-    },
-    RegisterScopeThirteen: {
-      getTaxpayerDetails: vi.fn(async () => ({ idPersona: 20123456789 })),
-    },
   };
 }
 
@@ -113,7 +105,7 @@ function createHarness(options: { config?: ConfigValues; now?: () => number } = 
 }
 
 describe("runDoctor", () => {
-  it("reports a healthy production setup and runs the three remote checks", async () => {
+  it("reports a healthy production setup and runs the three read-only remote checks", async () => {
     const harness = createHarness();
     writeCertificates(harness.directory, "prod");
 
@@ -123,29 +115,28 @@ describe("runDoctor", () => {
     expect(harness.output).not.toContain("✖");
     expect(harness.stdout).toContain("✔ Ambiente: producción");
     expect(harness.stdout).toContain(`no hay .env en ${harness.directory}`);
-    expect(harness.stdout).toContain("✔ Configuración del server completa.");
+    expect(harness.stdout).toContain("✔ Configuración completa.");
     expect(harness.stdout).toContain(
       `✔ Certificado y clave legibles: ${path.join(harness.directory, "certs/prod/certificado.crt")}`,
     );
     expect(harness.stdout).toContain("✔ Certificado válido hasta");
     expect(harness.stdout).toContain("✔ La clave privada corresponde al certificado.");
-    expect(harness.stdout).toContain("✔ wsfe autorizado.");
-    expect(harness.stdout).toContain("✔ ws_sr_padron_a13 autorizado.");
+    expect(harness.stdout).toContain("✔ WSFEv1 responde (FEDummy");
+    expect(harness.stdout).toContain("✔ WSAA entregó el ticket de acceso y wsfe está autorizado.");
     expect(harness.stdout).toContain("✔ Puntos de venta: 2 disponibles.");
     expect(harness.stdout).toContain("Resumen: 0 errores y 0 advertencias.");
     expect(harness.createClient).toHaveBeenCalledTimes(1);
     expect(harness.createClient).toHaveBeenCalledWith({
-      cert: testCertificate,
-      key: testPrivateKey,
-      CUIT: "20123456789",
+      certificatePem: testCertificate,
+      privateKeyPem: testPrivateKey,
+      cuit: "20123456789",
       production: true,
-      access_token: ACCESS_TOKEN,
+      ticketPath: path.join(harness.directory, "certs", "prod", "ta-wsfe.json"),
+      legacyCiphers: false,
     });
-    expect(harness.client.ElectronicBilling.getVoucherTypes).toHaveBeenCalledTimes(1);
-    expect(harness.client.RegisterScopeThirteen.getTaxpayerDetails).toHaveBeenCalledWith(
-      20123456789,
-    );
-    expect(harness.client.ElectronicBilling.getSalesPoints).toHaveBeenCalledTimes(1);
+    expect(harness.client.getServerStatus).toHaveBeenCalledTimes(1);
+    expect(harness.client.getVoucherTypes).toHaveBeenCalledTimes(1);
+    expect(harness.client.getSalesPoints).toHaveBeenCalledTimes(1);
   });
 
   it("tells the user when a .env file is present", async () => {
@@ -168,17 +159,14 @@ describe("runDoctor", () => {
     expect(harness.stdout).toContain("✖ Falta AFIP_CUIT.");
     expect(harness.stdout).toContain("✖ Falta AFIP_PROD_CERT_PATH.");
     expect(harness.stdout).toContain("✖ Falta AFIP_PROD_KEY_PATH.");
-    expect(harness.stdout).toContain("✖ Falta AFIP_SDK_ACCESS_TOKEN");
-    expect(harness.stdout.match(/✖/g)).toHaveLength(4);
-    expect(harness.stdout).toContain("⚠ Falta AFIP_CERT_ALIAS. Solo se usa en `arcamcp setup`.");
-    expect(harness.stdout).toContain("⚠ Falta AFIP_PASSWORD");
-    // A variable already reported as an error is not repeated as a warning.
-    expect(harness.stdout.match(/⚠/g)).toHaveLength(3);
+    expect(harness.stdout.match(/✖/g)).toHaveLength(3);
+    expect(harness.stdout.match(/⚠/g)).toHaveLength(1);
     expect(harness.createClient).not.toHaveBeenCalled();
     // No file was read: neither the readable-files check nor a read error appeared.
     expect(harness.output).not.toContain("Certificado y clave legibles");
     expect(harness.output).not.toContain("No se pudo leer");
-    expect(harness.stderr).toContain("`arcamcp setup`");
+    expect(harness.stderr).toContain("WSASS");
+    expect(harness.output).not.toContain("setup");
   });
 
   it("flags an unreadable certificate path with the variable name and the error code", async () => {
@@ -232,90 +220,106 @@ describe("runDoctor", () => {
     expect(harness.createClient).not.toHaveBeenCalled();
   });
 
-  it("reports the wsfe authorization error and keeps checking the other services", async () => {
+  it("stops at FEDummy when WSFEv1 does not answer", async () => {
     const harness = createHarness();
     writeCertificates(harness.directory, "prod");
-    harness.client.ElectronicBilling.getVoucherTypes.mockRejectedValueOnce(
-      new Error("El web service wsfe no está autorizado para este CUIT"),
+    harness.client.getServerStatus.mockRejectedValueOnce(new Error("No se pudo hablar con ARCA"));
+
+    const exitCode = await harness.run();
+
+    expect(exitCode).toBe(1);
+    expect(harness.stdout).toContain("✖ WSFEv1 no responde: No se pudo hablar con ARCA");
+    expect(harness.client.getVoucherTypes).not.toHaveBeenCalled();
+  });
+
+  it("warns when FEDummy reports a server down", async () => {
+    const harness = createHarness();
+    writeCertificates(harness.directory, "prod");
+    harness.client.getServerStatus.mockResolvedValueOnce({
+      AppServer: "OK",
+      DbServer: "ERROR",
+      AuthServer: "OK",
+    });
+
+    await harness.run();
+
+    expect(harness.stdout).toContain("⚠ FEDummy informa servidores con problemas: DbServer.");
+  });
+
+  it("reports the wsfe authorization error and skips the sales points", async () => {
+    const harness = createHarness();
+    writeCertificates(harness.directory, "prod");
+    harness.client.getVoucherTypes.mockRejectedValueOnce(
+      new Error("WSAA (coe.notAuthorized): Computador no autorizado a acceder al servicio"),
     );
 
     const exitCode = await harness.run();
 
     expect(exitCode).toBe(1);
-    expect(harness.stdout).toContain(
-      "✖ wsfe no autorizado: El web service wsfe no está autorizado para este CUIT",
-    );
-    expect(harness.client.RegisterScopeThirteen.getTaxpayerDetails).toHaveBeenCalledTimes(1);
-    expect(harness.client.ElectronicBilling.getSalesPoints).toHaveBeenCalledTimes(1);
+    expect(harness.stdout).toContain("✖ wsfe no autorizado: WSAA (coe.notAuthorized)");
+    expect(harness.client.getSalesPoints).not.toHaveBeenCalled();
   });
 
-  it("reports the padrón A13 authorization error in production", async () => {
-    const harness = createHarness();
-    writeCertificates(harness.directory, "prod");
-    harness.client.RegisterScopeThirteen.getTaxpayerDetails.mockRejectedValueOnce(
-      new Error("Computador no autorizado a acceder al servicio"),
-    );
-
-    const exitCode = await harness.run();
-
-    expect(exitCode).toBe(1);
-    expect(harness.stdout).toContain(
-      "✖ ws_sr_padron_a13 no autorizado: Computador no autorizado a acceder al servicio",
-    );
-  });
-
-  it("checks only wsfe in homologación and warns about A13 and sales points", async () => {
+  it("checks homologación with its own certificate and accepts an empty sales point list", async () => {
     const harness = createHarness({ config: developmentConfig() });
     writeCertificates(harness.directory, "dev");
+    harness.client.getSalesPoints.mockResolvedValueOnce([]);
 
     const exitCode = await harness.run();
 
     expect(exitCode).toBe(0);
     expect(harness.output).not.toContain("✖");
     expect(harness.stdout).toContain("✔ Ambiente: homologación (dev)");
-    expect(harness.stdout).toContain("✔ wsfe autorizado.");
-    expect(harness.stdout).toContain("⚠ En homologación no se chequea el padrón A13");
-    expect(harness.stdout).toContain("⚠ En homologación se usa el punto de venta 1");
-    expect(harness.client.ElectronicBilling.getVoucherTypes).toHaveBeenCalledTimes(1);
-    expect(harness.client.RegisterScopeThirteen.getTaxpayerDetails).not.toHaveBeenCalled();
-    expect(harness.client.ElectronicBilling.getSalesPoints).not.toHaveBeenCalled();
+    expect(harness.stdout).toContain("⚠ Homologación no informa puntos de venta");
     expect(harness.createClient).toHaveBeenCalledWith(
-      expect.objectContaining({ production: false, CUIT: "20123456789" }),
+      expect.objectContaining({
+        production: false,
+        cuit: "20123456789",
+        ticketPath: path.join(harness.directory, "certs", "dev", "ta-wsfe.json"),
+      }),
     );
   });
 
-  it("warns without failing when the account has no sales points", async () => {
+  it("uses AFIP_TA_CACHE_PATH for the ticket when it is set", async () => {
+    const harness = createHarness({
+      config: productionConfig({ TA_CACHE_PATH: path.join(os.tmpdir(), "ta.json") }),
+    });
+    writeCertificates(harness.directory, "prod");
+
+    await harness.run();
+
+    expect(harness.createClient).toHaveBeenCalledWith(
+      expect.objectContaining({ ticketPath: path.join(os.tmpdir(), "ta.json") }),
+    );
+  });
+
+  it("warns without failing when production has no sales points", async () => {
     const harness = createHarness();
     writeCertificates(harness.directory, "prod");
-    harness.client.ElectronicBilling.getSalesPoints.mockResolvedValueOnce([]);
+    harness.client.getSalesPoints.mockResolvedValueOnce([]);
 
     const exitCode = await harness.run();
 
     expect(exitCode).toBe(0);
-    expect(harness.stdout).toContain("⚠ No hay puntos de venta para Factura Electrónica");
+    expect(harness.stdout).toContain("⚠ No hay puntos de venta para factura electrónica");
     expect(harness.output).not.toContain("✖");
   });
 
-  it("treats a 'no sales points' error as a warning instead of a failure", async () => {
-    const harness = createHarness();
-    writeCertificates(harness.directory, "prod");
-    harness.client.ElectronicBilling.getSalesPoints.mockRejectedValueOnce(
-      new Error("No se encontraron puntos de venta para el tipo de comprobante"),
-    );
+  it("only warns about a sales point error in homologación", async () => {
+    const harness = createHarness({ config: developmentConfig() });
+    writeCertificates(harness.directory, "dev");
+    harness.client.getSalesPoints.mockRejectedValueOnce(new Error("(11000) Sin datos"));
 
     const exitCode = await harness.run();
 
     expect(exitCode).toBe(0);
-    expect(harness.stdout).toContain("⚠ No hay puntos de venta para Factura Electrónica");
-    expect(harness.output).not.toContain("✖");
+    expect(harness.stdout).toContain("⚠ No se pudieron obtener los puntos de venta");
   });
 
-  it("flags an unexpected sales point error", async () => {
+  it("flags an unexpected sales point error in production", async () => {
     const harness = createHarness();
     writeCertificates(harness.directory, "prod");
-    harness.client.ElectronicBilling.getSalesPoints.mockRejectedValueOnce(
-      new Error("Error de conexión con AFIP"),
-    );
+    harness.client.getSalesPoints.mockRejectedValueOnce(new Error("Error de conexión con AFIP"));
 
     const exitCode = await harness.run();
 
@@ -362,7 +366,7 @@ describe("runDoctor", () => {
     expect(harness.createClient).not.toHaveBeenCalled();
   });
 
-  it("is read-only: never creates automations and never writes into the working directory", async () => {
+  it("never issues anything and never writes into the working directory", async () => {
     const harness = createHarness();
     writeCertificates(harness.directory, "prod");
     const before = fs.readdirSync(harness.directory, { recursive: true }).sort();
@@ -371,17 +375,16 @@ describe("runDoctor", () => {
 
     expect(exitCode).toBe(0);
     expect(fs.readdirSync(harness.directory, { recursive: true }).sort()).toEqual(before);
-    expect(harness.client.CreateAutomation).not.toHaveBeenCalled();
+    expect(harness.client.createVoucher).not.toHaveBeenCalled();
   });
 
-  it("never prints the fiscal password, the access token or the private key", async () => {
+  it("never prints the private key", async () => {
     const harness = createHarness();
     writeCertificates(harness.directory, "prod");
 
     await harness.run();
 
-    expect(harness.output).not.toContain(PASSWORD);
-    expect(harness.output).not.toContain(ACCESS_TOKEN);
-    expect(harness.output).not.toContain("BEGIN PRIVATE KEY");
+    expect(harness.output).not.toContain("PRIVATE KEY");
+    expect(harness.output).not.toContain(testPrivateKey.split("\n")[1]);
   });
 });

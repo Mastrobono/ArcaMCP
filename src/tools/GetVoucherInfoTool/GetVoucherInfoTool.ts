@@ -3,7 +3,7 @@ import {
   GetVoucherInfoSchema,
 } from "./GetVoucherInfoTool.schemas.js";
 import { GetVoucherInfoParams } from "../types.js";
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { messageResponse } from "../../core/structuredOutput.js";
 import { MCPResponse } from "../../core/types.js";
 import { executeJsonTool } from "../toolExecution.helpers.js";
@@ -25,7 +25,7 @@ export class GetVoucherInfoTool {
       params,
       schema: GetVoucherInfoSchema,
       invoke: async (validatedParams) =>
-        afip.ElectronicBilling.getVoucherInfo(
+        arca.getVoucherInfo(
           validatedParams.CbteNro,
           validatedParams.PtoVta,
           validatedParams.CbteTipo

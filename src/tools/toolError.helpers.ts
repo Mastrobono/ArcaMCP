@@ -23,13 +23,12 @@ export function toSerializableDetails(details: unknown): unknown {
     if (details.name === "ConfigurationError" && Array.isArray(issues)) {
       plain.issues = issues;
     }
-    const candidates = (details as { candidates?: unknown }).candidates;
-    if (Array.isArray(candidates)) {
-      plain.candidates = candidates;
-    }
-    const requestedAddress = (details as { requestedAddress?: unknown }).requestedAddress;
-    if (typeof requestedAddress === "string") {
-      plain.requestedAddress = requestedAddress;
+    // ARCA's Errors, Observaciones and Events: codes and messages only, never credentials.
+    for (const list of ["errors", "observations", "events"] as const) {
+      const messages = (details as unknown as Record<string, unknown>)[list];
+      if (Array.isArray(messages) && messages.length > 0) {
+        plain[list] = messages;
+      }
     }
     return plain;
   }

@@ -1,5 +1,5 @@
 import { toStructuredContent } from "../../core/structuredOutput.js";
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { AFIP_CATALOG_CACHE_TTL_MS, createCatalogTool } from "../catalogToolFactory.js";
 
 export const GetTaxConditionTypesTool = createCatalogTool({
@@ -8,10 +8,9 @@ export const GetTaxConditionTypesTool = createCatalogTool({
   description:
     "Obtiene los tipos de condiciones frente al IVA disponibles en AFIP (Responsable Inscripto, Monotributista, Exento, etc.).",
   cacheTtlMs: AFIP_CATALOG_CACHE_TTL_MS,
-  fetcher: () =>
-    afip.ElectronicBilling.executeRequest("FEParamGetCondicionIvaReceptor"),
-  // executeRequest returns the raw { ResultGet } envelope (the text keeps it as before); expose
-  // the conditions as items like the other catalogs. SOAP collapses a single element into an object.
+  fetcher: () => arca.getTaxConditionTypes(),
+  // The client returns the { ResultGet } envelope (the text keeps it as before); expose the
+  // conditions as items like the other catalogs.
   structure: (result) => {
     const conditions = (result as { ResultGet?: { CondicionIvaReceptor?: unknown } } | null)
       ?.ResultGet?.CondicionIvaReceptor;

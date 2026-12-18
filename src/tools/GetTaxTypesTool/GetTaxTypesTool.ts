@@ -1,4 +1,4 @@
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { AFIP_CATALOG_CACHE_TTL_MS, createCatalogTool } from "../catalogToolFactory.js";
 
 export const GetTaxTypesTool = createCatalogTool({
@@ -7,5 +7,5 @@ export const GetTaxTypesTool = createCatalogTool({
   description:
     "Obtiene los tipos de tributos disponibles en AFIP (IIBB, impuestos municipales, etc.).",
   cacheTtlMs: AFIP_CATALOG_CACHE_TTL_MS,
-  fetcher: () => afip.ElectronicBilling.getTaxTypes(),
+  fetcher: () => arca.getTaxTypes(),
 });

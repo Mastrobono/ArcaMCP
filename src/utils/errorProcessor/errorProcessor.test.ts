@@ -183,7 +183,8 @@ describe("processAfipError kind classification", () => {
 
     expect(result.kind).toBe("configuration");
     expect(result.code).toBe("CONFIGURATION_ERROR");
-    expect(result.instructions).toContain("npx -y @yoryoboy/arcamcp@latest doctor");
+    expect(result.instructions).toContain("arcamcp doctor");
+    expect(result.instructions).not.toContain("setup");
   });
 
   it("classifies Zod schema errors as validation", () => {
@@ -220,7 +221,10 @@ describe("processAfipError kind classification", () => {
   it.each([
     { name: "network code", error: { code: "ECONNREFUSED", message: "connect failed" } },
     { name: "timeout message", error: new Error("Request timeout after 30s") },
-    { name: "axios error name", error: { name: "AxiosError", message: "Network Error" } },
+    {
+      name: "ARCA transport error",
+      error: { name: "ArcaTransportError", message: "ARCA respondió HTTP 503.", code: "HTTP_503" },
+    },
     { name: "socket hang up", error: new Error("socket hang up") },
   ])("classifies transport failures ($name) as afip_transport", ({ error }) => {
     const result = processAfipError(error);

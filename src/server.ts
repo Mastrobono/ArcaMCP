@@ -20,7 +20,7 @@ import {
 import { CreateVoucherPrompt } from "./prompts/index.js";
 import { createCertificatePreflight } from "./services/certificate/certificatePreflight.js";
 import { certificateDependentTools } from "./services/certificate/certificateToolInventory.js";
-import { getDefaultCertificateStatus } from "./services/afip/client.js";
+import { getDefaultCertificateStatus } from "./services/arca/client.js";
 import { packageVersion } from "./packageInfo.js";
 
 type CertificateStatusMonitor = Parameters<typeof createCertificatePreflight>[0];

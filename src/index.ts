@@ -10,20 +10,6 @@ const stderr = (text: string) => void process.stderr.write(text);
 const result = await runCli(process.argv.slice(2), {
   stdout,
   stderr,
-  async setup(options) {
-    const [{ runSetup }, { createTerminalPrompter }, { default: config }] = await Promise.all([
-      import("./cli/setup.js"),
-      import("./cli/prompt.js"),
-      import("./config.js"),
-    ]);
-    return runSetup(options, {
-      config,
-      cwd: process.cwd(),
-      prompter: createTerminalPrompter(),
-      stdout,
-      stderr,
-    });
-  },
   async doctor() {
     const [{ runDoctor }, { default: config }] = await Promise.all([
       import("./cli/doctor.js"),

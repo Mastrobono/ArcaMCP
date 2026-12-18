@@ -126,7 +126,8 @@ export const instructionMap: Map<ErrorCode, string> = new Map<ErrorCode, string>
       "Acción para falla de comunicación con AFIP (red/SOAP/HTTP/certificados):",
       "- El problema es de conectividad o infraestructura, no de los datos enviados.",
       "- No modifiques el input: los parámetros no son la causa del error.",
-      "- Puedes reintentar la misma operación una vez después de unos segundos.",
+      "- Si fue una consulta, puedes reintentarla una vez después de unos segundos.",
+      "- Nunca reintentes create_voucher ni create_next_voucher por tu cuenta: primero consulta get_last_voucher para saber si el comprobante se emitió.",
       "- Si el error persiste, informa al usuario que AFIP no está disponible y solicita revisión humana.",
     ].join("\n"),
   ],
@@ -136,8 +137,71 @@ export const instructionMap: Map<ErrorCode, string> = new Map<ErrorCode, string>
       "Acción para error de configuración de ArcaMCP:",
       "- El servidor no puede usar AFIP porque falta o es inválida su configuración (variables de entorno o certificados).",
       "- Muestra al usuario cada problema listado en details.issues tal cual.",
-      "- Sugiere ejecutar `npx -y @yoryoboy/arcamcp@latest doctor` para diagnosticar y `npx -y @yoryoboy/arcamcp@latest setup` para obtener certificados.",
+      "- Sugiere ejecutar `arcamcp doctor` (o `node dist/index.js doctor` en el repositorio) para diagnosticar sin modificar nada.",
+      "- El certificado se obtiene en el portal de ARCA (WSASS en homologación, Administración de Certificados Digitales en producción) a partir de un CSR generado en la propia PC: la clave privada nunca sale de ahí.",
       "- No reintentes: el usuario debe corregir la configuración y reiniciar el servidor MCP.",
+    ].join("\n"),
+  ],
+  [
+    "EMISSION_OUTCOME_UNKNOWN",
+    [
+      "Acción para EMISSION_OUTCOME_UNKNOWN (se perdió la respuesta de FECAESolicitar):",
+      "- La solicitud salió hacia ARCA pero no llegó la respuesta: el comprobante PUDO HABERSE EMITIDO.",
+      "- NO reintentes create_voucher ni create_next_voucher: repetirlo puede emitir dos comprobantes.",
+      "- Consulta get_last_voucher con el mismo PtoVta y CbteTipo, y get_voucher_info con ese número, y compara fecha e importe con lo que se quiso emitir.",
+      "- Muestra al usuario lo que encontraste. Solo con su OK explícito se vuelve a intentar.",
+    ].join("\n"),
+  ],
+  [
+    600,
+    [
+      "Acción para código 600 (token o firma rechazados por WSFEv1):",
+      "- El ticket de acceso guardado ya no sirve. ArcaMCP lo descartó y pedirá uno nuevo en la próxima llamada.",
+      "- Si fue una consulta, puedes repetirla una vez.",
+      "- Si fue create_voucher o create_next_voucher, ARCA no lo procesó (rechazó la autenticación), pero confirma con get_last_voucher antes de pedir el OK del usuario para intentar de nuevo.",
+    ].join("\n"),
+  ],
+  [
+    "coe.alreadyAuthenticated",
+    [
+      "Acción para coe.alreadyAuthenticated (WSAA):",
+      "- WSAA no entrega un ticket nuevo mientras el anterior siga vigente, y el ticket anterior no está disponible (por ejemplo, se borró ta-wsfe.json o lo pidió otro programa con el mismo certificado).",
+      "- No reintentes en loop. Hay que esperar a que venza el ticket anterior (dura hasta 12 horas) o usar otro certificado.",
+      "- Informa al usuario el motivo y la espera.",
+    ].join("\n"),
+  ],
+  [
+    "coe.notAuthorized",
+    [
+      "Acción para coe.notAuthorized (WSAA):",
+      "- El certificado no está asociado al servicio wsfe para este CUIT.",
+      "- En homologación: WSASS, Crear autorización a servicio, elegir el certificado y el servicio wsfe.",
+      "- En producción: Administrador de Relaciones de Clave Fiscal, nueva relación con el servicio Facturación Electrónica para el computador fiscal del certificado.",
+      "- No reintentes hasta que el usuario lo haya autorizado.",
+    ].join("\n"),
+  ],
+  [
+    "cms.cert.untrusted",
+    [
+      "Acción para cms.cert.untrusted (WSAA):",
+      "- ARCA no reconoce el certificado en este ambiente. Suele pasar al usar un certificado de homologación contra producción o al revés.",
+      "- Revisa AFIP_PRODUCTION y la ruta del certificado configurado. No reintentes sin corregirlo.",
+    ].join("\n"),
+  ],
+  [
+    "cms.cert.expired",
+    [
+      "Acción para cms.cert.expired (WSAA):",
+      "- El certificado venció. Hay que generar un CSR nuevo y obtener otro certificado en ARCA.",
+      "- Usa get_certificate_status para ver la fecha. No reintentes.",
+    ].join("\n"),
+  ],
+  [
+    "xml.generationTime.invalid",
+    [
+      "Acción para xml.generationTime.invalid (WSAA):",
+      "- El reloj de la PC está desfasado respecto del de ARCA.",
+      "- Pide al usuario que sincronice la hora de Windows y vuelva a intentar.",
     ].join("\n"),
   ],
 ]);

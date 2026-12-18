@@ -1,5 +1,5 @@
 import { MCPResponse } from "../../core/types.js";
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import {
   GetExchangeRateOutputSchema,
   GetExchangeRateSchema,
@@ -25,10 +25,7 @@ export class GetExchangeRateTool {
       params,
       schema: GetExchangeRateSchema,
       invoke: async (validatedParams) =>
-        afip.ElectronicBilling.executeRequest("FEParamGetCotizacion", {
-          MonId: validatedParams.MonId,
-          FchCotiz: validatedParams.FchCotiz,
-        }),
+        arca.getExchangeRate(validatedParams.MonId, validatedParams.FchCotiz),
     });
   }
 }

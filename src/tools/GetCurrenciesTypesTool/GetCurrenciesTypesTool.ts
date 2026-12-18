@@ -1,4 +1,4 @@
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { AFIP_CATALOG_CACHE_TTL_MS, createCatalogTool } from "../catalogToolFactory.js";
 
 export const GetCurrenciesTypesTool = createCatalogTool({
@@ -7,5 +7,5 @@ export const GetCurrenciesTypesTool = createCatalogTool({
   description:
     "Obtiene los tipos de monedas disponibles en AFIP (ARS, USD, EUR, etc.).",
   cacheTtlMs: AFIP_CATALOG_CACHE_TTL_MS,
-  fetcher: () => afip.ElectronicBilling.getCurrenciesTypes(),
+  fetcher: () => arca.getCurrenciesTypes(),
 });

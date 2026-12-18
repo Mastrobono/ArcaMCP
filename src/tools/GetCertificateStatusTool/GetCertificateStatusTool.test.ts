@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../services/afip/client.js", () => ({
+vi.mock("../../services/arca/client.js", () => ({
   getDefaultCertificateStatus: () => ({
     getStatus: () => ({
       environment: "production",

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jsonResponse } from "../../core/structuredOutput.js";
 import { MCPResponse } from "../../core/types.js";
-import { getDefaultCertificateStatus } from "../../services/afip/client.js";
+import { getDefaultCertificateStatus } from "../../services/arca/client.js";
 import { toErrorResponse } from "../toolError.helpers.js";
 import { READ_ONLY_LOCAL } from "../toolAnnotations.js";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../services/afip/client.js", () => ({
+vi.mock("../../services/arca/client.js", () => ({
   getDefaultCertificateStatus: () => {
     throw Object.assign(
       new Error("ArcaMCP no está configurado correctamente: Falta AFIP_PROD_CERT_PATH."),

@@ -1,4 +1,4 @@
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { AFIP_CATALOG_CACHE_TTL_MS, createCatalogTool } from "../catalogToolFactory.js";
 
 export const GetConceptTypesTool = createCatalogTool({
@@ -7,5 +7,5 @@ export const GetConceptTypesTool = createCatalogTool({
   description:
     "Obtiene los tipos de conceptos disponibles en AFIP (Productos, Servicios, Productos y Servicios).",
   cacheTtlMs: AFIP_CATALOG_CACHE_TTL_MS,
-  fetcher: () => afip.ElectronicBilling.getConceptTypes(),
+  fetcher: () => arca.getConceptTypes(),
 });

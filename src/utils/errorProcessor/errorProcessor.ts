@@ -49,7 +49,7 @@ const DEFAULT_INSTRUCTIONS =
   "Muestra el mensaje de error y cualquier código disponible. No reintentes automáticamente sin correcciones.";
 
 /**
- * Códigos de error de red/conexión (Node/axios) que indican una falla de
+ * Códigos de error de red/conexión de Node que indican una falla de
  * transporte y no un rechazo de negocio de AFIP.
  */
 const TRANSPORT_ERROR_CODES = new Set<string>([
@@ -168,7 +168,7 @@ function isZodValidationError(value: unknown): boolean {
 /**
  * Detecta fallas de transporte (red/SOAP/HTTP/certificados) de forma conservadora:
  * solo clasifica como transporte cuando hay una señal fuerte (código de red conocido,
- * nombre de error HTTP/axios, o patrón de mensaje). Nunca dispara ante rechazos de AFIP.
+ * nombre ArcaTransportError, o patrón de mensaje). Nunca dispara ante rechazos de AFIP.
  */
 function isTransportError(value: unknown): boolean {
   if (typeof value === "string") {
@@ -184,7 +184,7 @@ function isTransportError(value: unknown): boolean {
     return true;
   }
 
-  if (value.name === "AxiosError" || value.name === "AbortError") {
+  if (value.name === "ArcaTransportError" || value.name === "AbortError") {
     return true;
   }
 
@@ -202,6 +202,10 @@ function classifyKind(err: unknown, code: number | string | undefined): ErrorKin
   // Before Zod: ConfigurationError also carries an `issues` array.
   if (isObjectLike(err) && err.name === "ConfigurationError") return "configuration";
   if (isZodValidationError(err)) return "validation";
+  // ARCA answered: its Errors, Observaciones or a WSAA fault are a rejection, whatever the text says.
+  if (isObjectLike(err) && (err.name === "ArcaServiceError" || err.name === "WsaaError")) {
+    return "afip_rejection";
+  }
   if (isTransportError(err)) return "afip_transport";
   if (code !== undefined) return "afip_rejection";
   return "internal";

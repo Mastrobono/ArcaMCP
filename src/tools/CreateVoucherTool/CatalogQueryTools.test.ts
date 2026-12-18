@@ -24,7 +24,7 @@ describe("catalog and query tools", () => {
       () => GetLastVoucherTool.execute({ PtoVta: 1, CbteTipo: 11 }),
       mocks.electronicBilling.getLastVoucher,
       [
-        { CbteNro: 123 },
+        123,
         [1, 11],
         123,
         { code: 500 },
@@ -51,10 +51,10 @@ describe("catalog and query tools", () => {
     [
       "GetExchangeRateTool",
       () => GetExchangeRateTool.execute({ MonId: "DOL", FchCotiz: "20260614" }),
-      mocks.electronicBilling.executeRequest,
+      mocks.electronicBilling.getExchangeRate,
       [
         { MonCotiz: 1200 },
-        ["FEParamGetCotizacion", { MonId: "DOL", FchCotiz: "20260614" }],
+        ["DOL", "20260614"],
         { MonCotiz: 1200 },
         new Error("rate failed"),
         {
@@ -187,10 +187,10 @@ describe("catalog and query tools", () => {
     [
       "GetTaxConditionTypesTool",
       () => GetTaxConditionTypesTool.execute(),
-      mocks.electronicBilling.executeRequest,
+      mocks.electronicBilling.getTaxConditionTypes,
       [
         [{ Id: 5 }],
-        ["FEParamGetCondicionIvaReceptor"],
+        [],
         [{ Id: 5 }],
         new Error("tax condition failed"),
         {
@@ -244,7 +244,11 @@ describe("catalog and query tools", () => {
     ["get_currencies_types", GetCurrenciesTypesTool, mocks.electronicBilling.getCurrenciesTypes],
     ["get_options_types", GetOptionsTypesTool, mocks.electronicBilling.getOptionsTypes],
     ["get_tax_types", GetTaxTypesTool, mocks.electronicBilling.getTaxTypes],
-    ["get_tax_condition_types", GetTaxConditionTypesTool, mocks.electronicBilling.executeRequest],
+    [
+      "get_tax_condition_types",
+      GetTaxConditionTypesTool,
+      mocks.electronicBilling.getTaxConditionTypes,
+    ],
   ] as const)("%s serves repeated calls from one AFIP request", async (_name, tool, fetcher) => {
     fetcher.mockResolvedValue([{ Id: 1 }]);
 

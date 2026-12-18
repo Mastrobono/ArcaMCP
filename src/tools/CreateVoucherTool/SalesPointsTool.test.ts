@@ -5,18 +5,8 @@ import { GetSalesPointsTool } from "../GetSalesPointsTool/GetSalesPointsTool.js"
 
 const mocks = getMocks();
 
-describe("tools with environment guards", () => {
-  it("returns dev guard guidance for testing-only AFIP endpoints", async () => {
-    mocks.config.AFIP_PRODUCTION = false;
-
-    const salesPointsResponse = await GetSalesPointsTool.execute();
-
-    expect(parseContent(salesPointsResponse)).toMatchObject({
-      message: expect.stringContaining("punto de venta 1 por defecto"),
-    });
-  });
-
-  it("handles happy and error paths for guarded tools in production", async () => {
+describe("get_sales_points", () => {
+  it("returns the list, or the error with a note about the sales point", async () => {
     mocks.electronicBilling.getSalesPoints
       .mockResolvedValueOnce([{ nro: 1 }])
       .mockRejectedValueOnce(new Error("sales points failed"));

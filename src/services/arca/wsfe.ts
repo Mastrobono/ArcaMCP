@@ -161,7 +161,7 @@ function group(name: string, items: unknown, itemName: string, fields: readonly 
 }
 
 /**
- * Data of one voucher, as the create tools receive it (the same shape Afip SDK
+ * Data of one voucher, as the create tools receive it (the same shape the tools always
  * used): arrays without their wrapper element (`Iva: [{ Id, BaseImp, Importe }]`).
  */
 export interface VoucherRequest {
@@ -253,7 +253,7 @@ export function buildWsfeEnvelope(
   );
 }
 
-/** `20261231` → `2026-12-31`, the format Afip SDK returned for CAEFchVto. */
+/** `20261231` → `2026-12-31`, the CAEFchVto format the create tools always returned. */
 export function formatAfipDate(value: string): string {
   return value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
 }

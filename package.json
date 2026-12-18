@@ -35,8 +35,8 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint \"src/**/*.ts\"",
     "lint:fix": "eslint \"src/**/*.ts\" --fix",
-    "format": "prettier --write eslint.config.mjs vitest.config.ts package.json \"src/services/afip/client.ts\" \"src/services/arca/**/*.ts\" \"src/**/*.test.ts\"",
-    "format:check": "prettier --check eslint.config.mjs vitest.config.ts package.json \"src/services/afip/client.ts\" \"src/services/arca/**/*.ts\" \"src/**/*.test.ts\"",
+    "format": "prettier --write eslint.config.mjs vitest.config.ts package.json \"src/services/arca/**/*.ts\" \"src/**/*.test.ts\"",
+    "format:check": "prettier --check eslint.config.mjs vitest.config.ts package.json \"src/services/arca/**/*.ts\" \"src/**/*.test.ts\"",
     "quality": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run test:coverage"
   },
   "keywords": [
@@ -48,7 +48,6 @@
   "author": "Jorge Diaz",
   "license": "MIT",
   "dependencies": {
-    "@afipsdk/afip.js": "^1.2.3",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@xmldom/xmldom": "^0.9.12",
     "node-forge": "^1.4.5",

@@ -52,7 +52,11 @@ describe("MCP server", () => {
     ],
     ["get_options_types", mocks.electronicBilling.getOptionsTypes, [{ Id: "2101", Desc: "CBU" }]],
     ["get_tax_types", mocks.electronicBilling.getTaxTypes, [{ Id: 99, Desc: "Otro" }]],
-    ["get_tax_condition_types", mocks.electronicBilling.executeRequest, [{ Id: 5, Desc: "CF" }]],
+    [
+      "get_tax_condition_types",
+      mocks.electronicBilling.getTaxConditionTypes,
+      [{ Id: 5, Desc: "CF" }],
+    ],
     ["get_sales_points", mocks.electronicBilling.getSalesPoints, [{ Nro: 1, EmisionTipo: "CAE" }]],
   ] as const)(
     "%s declares an output schema and returns its list as items",
@@ -70,18 +74,17 @@ describe("MCP server", () => {
     },
   );
 
-  it("returns the testing-environment notice of get_sales_points as structured content", async () => {
+  it("asks ARCA for the sales points in homologación too", async () => {
     mocks.config.AFIP_PRODUCTION = false;
+    mocks.electronicBilling.getSalesPoints.mockResolvedValue([]);
 
     const result = await (
       await connectClient()
     ).callTool({ name: "get_sales_points", arguments: {} });
 
-    expect(mocks.electronicBilling.getSalesPoints).not.toHaveBeenCalled();
+    expect(mocks.electronicBilling.getSalesPoints).toHaveBeenCalledOnce();
     expect(result.isError).toBeUndefined();
-    expect(result.structuredContent).toEqual({
-      message: expect.stringContaining("ambiente de testing"),
-    });
+    expect(result.structuredContent).toEqual({ items: [] });
   });
 
   it("does not validate error results against the output schema", async () => {

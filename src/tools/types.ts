@@ -13,12 +13,6 @@ import { GetVoucherInfoSchema } from "./GetVoucherInfoTool/GetVoucherInfoTool.sc
 
 export type GetLastVoucherParams = z.infer<typeof GetLastVoucherSchema>;
 
-export interface AFIPLastVoucherResponse {
-  CbteNro: number;
-  PtoVta: number;
-  CbteTipo: number;
-}
-
 export type NextVoucherParams = z.infer<typeof VoucherCoreSchema>;
 
 // Tipos para creación de comprobantes

@@ -15,13 +15,12 @@ const mockStore = vi.hoisted(() => {
     getTaxTypes: vi.fn(),
     getLastVoucher: vi.fn(),
     getVoucherInfo: vi.fn(),
-    executeRequest: vi.fn(),
+    getExchangeRate: vi.fn(),
+    getTaxConditionTypes: vi.fn(),
+    getServerStatus: vi.fn(),
   };
 
   return {
-    afip: {
-      ElectronicBilling: electronicBilling,
-    },
     config: {
       AFIP_PRODUCTION: true,
       CUIT: "20123456789",
@@ -30,8 +29,9 @@ const mockStore = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../services/afip/client.js", () => ({
-  default: mockStore.afip,
+// The direct ARCA client: tools call its WSFEv1 methods, never the network in tests.
+vi.mock("../../services/arca/client.js", () => ({
+  default: mockStore.electronicBilling,
 }));
 
 vi.mock("../../config.js", () => ({

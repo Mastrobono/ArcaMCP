@@ -4,7 +4,7 @@ import {
   NextVoucherSchema,
   NextVoucherShape,
 } from "./CreateNextVoucherTool.schemas.js";
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { NextVoucherParams } from "../types.js";
 import { executeVoucherTool } from "../voucherToolExecution.helpers.js";
 import { ISSUES_FISCAL_DOCUMENT } from "../toolAnnotations.js";
@@ -13,9 +13,10 @@ export class CreateNextVoucherTool {
   static readonly name = "create_next_voucher";
 
   static readonly metadata = {
-    title: "Crear próximo comprobante electrónico",
+    title: "Crear próximo comprobante electrónico (escribe en ARCA)",
     description:
-      "Crear el próximo comprobante electrónico en AFIP con numeración automática y CAE asignado.\n\n" +
+      "Crear el próximo comprobante electrónico en ARCA: consulta el último número autorizado y emite el siguiente.\n\n" +
+      "ESCRIBE EN ARCA: pide un CAE con FECAESolicitar y emite un comprobante fiscal real, que no se puede borrar (solo se anula con una nota de crédito). Ejecutala únicamente después de mostrar el resumen y recibir el OK explícito del usuario para ESTE comprobante, uno por vez. Si la respuesta vuelve con el código EMISSION_OUTCOME_UNKNOWN no reintentes: consultá get_last_voucher y get_voucher_info para saber si se emitió.\n\n" +
       "Instrucciones para el asistente: Antes de ejecutar esta herramienta, entiende y valida exhaustivamente todos los parámetros requeridos según el tipo de comprobante a emitir (concepto, tipo de factura, moneda, punto de venta, importes, fechas, ítems, etc.). Si falta información o hay inconsistencias, solicita explícitamente los datos faltantes al usuario.\n\n" +
       "Recomendación clave: previo a usar esta herramienta, consulta los puntos de venta disponibles del usuario y asegúrate de recibir el número de punto de venta correcto (PtoVta).\n\n" +
       "Flujo sugerido: 1) Validar parámetros y completar faltantes preguntando al usuario. 2) Sugerir y/o consultar puntos de venta disponibles si no se proporcionó PtoVta. 3) Preparar y presentar un resumen claro y completo de la factura que se generará (todos los campos relevantes, importes y fechas). 4) Solicitar confirmación explícita del usuario. 5) Recién entonces proceder a crear el comprobante.\n\n" +
@@ -30,7 +31,7 @@ export class CreateNextVoucherTool {
       params,
       schema: NextVoucherSchema,
       invoke: async ({ cleanedParams }) =>
-        afip.ElectronicBilling.createNextVoucher(cleanedParams),
+        arca.createNextVoucher(cleanedParams),
     });
   }
 }

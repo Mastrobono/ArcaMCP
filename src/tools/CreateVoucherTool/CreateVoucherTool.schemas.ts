@@ -36,14 +36,18 @@ export const VoucherSchema = VoucherShape.superRefine((data, ctx) => {
   validateVoucherRangeSemantics(data, ctx);
 });
 
-// Respuesta de FECAESolicitar: el SDK la tipa `any`, así que se documentan los campos
-// conocidos como opcionales y se aceptan los demás.
+// Respuesta de FECAESolicitar: se documentan los campos conocidos como opcionales y se
+// aceptan los demás.
 export const VoucherOutputSchema = z.looseObject({
-  CAE: z.string().optional().describe("Código de Autorización Electrónico asignado por AFIP"),
+  CAE: z.string().optional().describe("Código de Autorización Electrónico asignado por ARCA"),
   CAEFchVto: z
     .string()
     .optional()
-    .describe("Fecha de vencimiento del CAE en formato AAAAMMDD"),
+    .describe("Fecha de vencimiento del CAE en formato AAAA-MM-DD"),
+  Observaciones: z
+    .array(z.looseObject({ Code: z.number().or(z.string()), Msg: z.string() }))
+    .optional()
+    .describe("Observaciones de ARCA sobre un comprobante aprobado; no impiden la emisión"),
   FeCabResp: z
     .looseObject({})
     .optional()

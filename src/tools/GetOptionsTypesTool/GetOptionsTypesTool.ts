@@ -1,4 +1,4 @@
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { AFIP_CATALOG_CACHE_TTL_MS, createCatalogTool } from "../catalogToolFactory.js";
 
 export const GetOptionsTypesTool = createCatalogTool({
@@ -7,5 +7,5 @@ export const GetOptionsTypesTool = createCatalogTool({
   description:
     "Obtiene los tipos de opciones disponibles para los comprobantes en AFIP.",
   cacheTtlMs: AFIP_CATALOG_CACHE_TTL_MS,
-  fetcher: () => afip.ElectronicBilling.getOptionsTypes(),
+  fetcher: () => arca.getOptionsTypes(),
 });

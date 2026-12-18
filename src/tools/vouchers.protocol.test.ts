@@ -33,46 +33,15 @@ describe("voucher tools structured output", () => {
       expect(textOf(result)).toBe(123);
     });
 
-    it("returns CbteNro for an object result", async () => {
-      mocks.electronicBilling.getLastVoucher.mockResolvedValue({
-        CbteNro: 123,
-        PtoVta: 1,
-        CbteTipo: 11,
-      });
+    it("reports CbteNro 0 when there is no voucher yet", async () => {
+      mocks.electronicBilling.getLastVoucher.mockResolvedValue(0);
       const { connected } = await outputSchemaOf("get_last_voucher");
 
       const result = await connected.callTool({ name: "get_last_voucher", arguments: args });
 
-      expect(mocks.electronicBilling.getLastVoucher).toHaveBeenCalledOnce();
-      expect(result.isError).toBeUndefined();
-      expect(result.structuredContent).toEqual({ CbteNro: 123 });
-      expect(textOf(result)).toBe(123);
-    });
-
-    it("reports CbteNro 0 for the first voucher while keeping the text unchanged", async () => {
-      const afipResult = { CbteNro: 0, PtoVta: 1, CbteTipo: 11 };
-      mocks.electronicBilling.getLastVoucher.mockResolvedValue(afipResult);
-      const { connected } = await outputSchemaOf("get_last_voucher");
-
-      const result = await connected.callTool({ name: "get_last_voucher", arguments: args });
-
-      expect(mocks.electronicBilling.getLastVoucher).toHaveBeenCalledOnce();
       expect(result.isError).toBeUndefined();
       expect(result.structuredContent).toEqual({ CbteNro: 0 });
-      expect(textOf(result)).toEqual(afipResult);
-    });
-
-    it("falls back to the AFIP object when it has no CbteNro", async () => {
-      const afipResult = { PtoVta: 1, CbteTipo: 11 };
-      mocks.electronicBilling.getLastVoucher.mockResolvedValue(afipResult);
-      const { connected } = await outputSchemaOf("get_last_voucher");
-
-      const result = await connected.callTool({ name: "get_last_voucher", arguments: args });
-
-      expect(mocks.electronicBilling.getLastVoucher).toHaveBeenCalledOnce();
-      expect(result.isError).toBeUndefined();
-      expect(result.structuredContent).toEqual(afipResult);
-      expect(textOf(result)).toEqual(afipResult);
+      expect(textOf(result)).toBe(0);
     });
   });
 
@@ -219,15 +188,12 @@ describe("voucher tools structured output", () => {
 
     it("returns the exchange rate reported by AFIP", async () => {
       const afipResult = { ResultGet: { MonId: "DOL", MonCotiz: 1200.5, FchCotiz: "20260614" } };
-      mocks.electronicBilling.executeRequest.mockResolvedValue(afipResult);
+      mocks.electronicBilling.getExchangeRate.mockResolvedValue(afipResult);
       const { connected } = await outputSchemaOf("get_exchange_rate");
 
       const result = await connected.callTool({ name: "get_exchange_rate", arguments: args });
 
-      expect(mocks.electronicBilling.executeRequest).toHaveBeenCalledWith(
-        "FEParamGetCotizacion",
-        args,
-      );
+      expect(mocks.electronicBilling.getExchangeRate).toHaveBeenCalledWith("DOL", "20260614");
       expect(result.isError).toBeUndefined();
       expect(result.structuredContent).toEqual(afipResult);
       expect(textOf(result)).toEqual(afipResult);

@@ -1,28 +1,16 @@
-import Afip from "@afipsdk/afip.js";
 import fs from "fs";
 import path from "path";
 import { createPublicKey, X509Certificate } from "node:crypto";
 import type { ConfigValues } from "../configValidation.js";
 import { findConfigIssues } from "../configValidation.js";
+import { createArcaClient, ticketPathFor, type ArcaSettings } from "../services/arca/client.js";
 import { createCertificateStatus } from "../services/certificate/certificateStatus.js";
 
-export interface DoctorClientOptions {
-  cert: string;
-  key: string;
-  CUIT: string;
-  production: boolean;
-  access_token: string;
-}
-
-/** The subset of the afipsdk client `doctor` needs. `doctor` never mutates anything. */
-export interface DoctorAfipClient {
-  ElectronicBilling: {
-    getVoucherTypes(): Promise<unknown>;
-    getSalesPoints(): Promise<unknown[]>;
-  };
-  RegisterScopeThirteen: {
-    getTaxpayerDetails(identifier: number): Promise<unknown>;
-  };
+/** The read-only part of the ARCA client `doctor` needs. `doctor` never issues anything. */
+export interface DoctorArcaClient {
+  getServerStatus(): Promise<Record<string, unknown>>;
+  getVoucherTypes(): Promise<unknown[]>;
+  getSalesPoints(): Promise<unknown[]>;
 }
 
 export interface DoctorDependencies {
@@ -30,7 +18,7 @@ export interface DoctorDependencies {
   cwd: string;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
-  createClient?: (options: DoctorClientOptions) => DoctorAfipClient;
+  createClient?: (settings: ArcaSettings) => DoctorArcaClient;
   /** Injectable clock so certificate expiry can be exercised without waiting. */
   now?: () => number;
 }
@@ -38,24 +26,14 @@ export interface DoctorDependencies {
 type LinePrefix = "✔" | "⚠" | "✖";
 
 const NO_SALES_POINTS_MESSAGE =
-  "No hay puntos de venta para Factura Electrónica: creá uno en el portal de ARCA y volvé a correr `arcamcp doctor`.";
+  "No hay puntos de venta para factura electrónica por web service: dalo de alta en ARCA (Administración de puntos de venta y domicilios, tipo RECE para aplicativo y web services) y volvé a correr `arcamcp doctor`.";
 
-const defaultCreateClient = (options: DoctorClientOptions): DoctorAfipClient =>
-  new Afip(options) as unknown as DoctorAfipClient;
+const defaultCreateClient = (settings: ArcaSettings): DoctorArcaClient =>
+  createArcaClient(settings);
 
 function errorMessage(error: unknown): string {
   const message = (error as { message?: unknown })?.message;
   return typeof message === "string" && message.trim() !== "" ? message : String(error);
-}
-
-/**
- * AFIP answers FEParamGetPtosVenta with an error instead of an empty list when the
- * account has no sales points, so that case is a warning rather than a failure.
- */
-function isMissingSalesPoints(message: string): boolean {
-  return (
-    /puntos? de venta/i.test(message) && /\bno\b|\bning[uú]n|\bnot found\b|\bempty\b/i.test(message)
-  );
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {
@@ -63,9 +41,9 @@ function plural(count: number, singular: string, pluralForm: string): string {
 }
 
 /**
- * Diagnoses an ArcaMCP configuration without modifying anything: no files are
- * written, no automation is created and no voucher is issued. Returns the exit
- * code: 0 when there is no `✖`, 1 otherwise.
+ * Diagnoses an ArcaMCP configuration without issuing anything. The only file it
+ * may write is the WSAA access ticket, the same one the server keeps. Returns
+ * the exit code: 0 when there is no `✖`, 1 otherwise.
  */
 export async function runDoctor(dependencies: DoctorDependencies): Promise<number> {
   const { config, cwd } = dependencies;
@@ -90,26 +68,13 @@ export async function runDoctor(dependencies: DoctorDependencies): Promise<numbe
   const envDetail = fs.existsSync(envPath) ? `encontrado en ${envPath}` : `no hay .env en ${cwd}`;
   write("✔", `Ambiente: ${production ? "producción" : "homologación (dev)"}. .env: ${envDetail}.`);
 
-  // 2. Configuration: what the server needs, then what only setup needs.
-  const serverIssues = findConfigIssues(config, "server");
+  // 2. Configuration.
+  const serverIssues = findConfigIssues(config);
   for (const issue of serverIssues) {
     write("✖", issue);
   }
   if (serverIssues.length === 0) {
-    write("✔", "Configuración del server completa.");
-  }
-
-  // Skip variables already reported as server errors (e.g. AFIP_CUIT).
-  const variableOf = (issue: string) => issue.match(/AFIP_[A-Z_]+/)?.[0];
-  const reported = new Set(serverIssues.map(variableOf));
-  const automationIssues = findConfigIssues(config, "automation").filter(
-    (issue) => !reported.has(variableOf(issue)),
-  );
-  if (!config.PASSWORD?.trim()) {
-    automationIssues.push("Falta AFIP_PASSWORD (clave fiscal).");
-  }
-  for (const issue of automationIssues) {
-    write("⚠", `${issue} Solo se usa en \`arcamcp setup\`.`);
+    write("✔", "Configuración completa.");
   }
 
   // 3. The certificate and key files of the active environment.
@@ -118,9 +83,10 @@ export async function runDoctor(dependencies: DoctorDependencies): Promise<numbe
   const keyVariable = `${variablePrefix}_KEY_PATH`;
   let certPem: string | undefined;
   let keyPem: string | undefined;
+  let certPath = "";
 
   if (serverIssues.length === 0) {
-    const certPath = path.resolve(cwd, production ? config.PROD_CERT_PATH! : config.DEV_CERT_PATH!);
+    certPath = path.resolve(cwd, production ? config.PROD_CERT_PATH! : config.DEV_CERT_PATH!);
     const keyPath = path.resolve(cwd, production ? config.PROD_KEY_PATH! : config.DEV_KEY_PATH!);
 
     const readConfiguredFile = (filePath: string, variable: string): string | undefined => {
@@ -167,7 +133,7 @@ export async function runDoctor(dependencies: DoctorDependencies): Promise<numbe
         case "expiring_soon":
           write(
             "⚠",
-            `El certificado vence el ${status.validUntil} (quedan ${status.daysRemaining} días). Renovalo con \`arcamcp setup\`.`,
+            `El certificado vence el ${status.validUntil} (quedan ${status.daysRemaining} días). Generá un CSR nuevo y pedí otro certificado en ARCA.`,
           );
           break;
         case "expired":
@@ -200,73 +166,67 @@ export async function runDoctor(dependencies: DoctorDependencies): Promise<numbe
     }
   }
 
-  // 6. Remote checks, only when the local configuration is sound.
-  const credentials =
-    errors === 0 && certPem !== undefined && keyPem !== undefined
-      ? { cert: certPem, key: keyPem }
-      : undefined;
-
+  // 6. Remote checks, only when the local configuration is sound. All of them are queries.
   const checkRemoteServices = async (cert: string, key: string): Promise<void> => {
-    let client: DoctorAfipClient;
+    let client: DoctorArcaClient;
     try {
       client = createClient({
-        cert,
-        key,
-        CUIT: config.CUIT ?? "",
+        certificatePem: cert,
+        privateKeyPem: key,
+        cuit: config.CUIT ?? "",
         production,
-        access_token: config.ACCESS_TOKEN ?? "",
+        ticketPath: ticketPathFor(certPath, config.TA_CACHE_PATH),
+        legacyCiphers: config.TLS_LEGACY_CIPHERS ?? false,
       });
     } catch (error) {
-      write("✖", `No se pudo crear el cliente de AFIP: ${errorMessage(error)}`);
+      write("✖", `No se pudo crear el cliente de ARCA: ${errorMessage(error)}`);
       return;
     }
 
     try {
-      await client.ElectronicBilling.getVoucherTypes();
-      write("✔", "wsfe autorizado.");
+      const status = await client.getServerStatus();
+      const down = ["AppServer", "DbServer", "AuthServer"].filter((name) => status[name] !== "OK");
+      if (down.length === 0) {
+        write("✔", "WSFEv1 responde (FEDummy: AppServer, DbServer y AuthServer OK).");
+      } else {
+        write("⚠", `FEDummy informa servidores con problemas: ${down.join(", ")}.`);
+      }
+    } catch (error) {
+      write("✖", `WSFEv1 no responde: ${errorMessage(error)}`);
+      return;
+    }
+
+    try {
+      await client.getVoucherTypes();
+      write("✔", "WSAA entregó el ticket de acceso y wsfe está autorizado.");
     } catch (error) {
       write("✖", `wsfe no autorizado: ${errorMessage(error)}`);
-    }
-
-    if (!production) {
-      // Homologación has no padrón A13 endpoint and always uses sales point 1.
-      write(
-        "⚠",
-        "En homologación no se chequea el padrón A13 (el endpoint no funciona en testing).",
-      );
-      write("⚠", "En homologación se usa el punto de venta 1; no se chequean los puntos de venta.");
       return;
     }
 
     try {
-      await client.RegisterScopeThirteen.getTaxpayerDetails(Number(config.CUIT));
-      write("✔", "ws_sr_padron_a13 autorizado.");
-    } catch (error) {
-      write("✖", `ws_sr_padron_a13 no autorizado: ${errorMessage(error)}`);
-    }
-
-    try {
-      const salesPoints = await client.ElectronicBilling.getSalesPoints();
-      const count = Array.isArray(salesPoints) ? salesPoints.length : 0;
+      const salesPoints = await client.getSalesPoints();
+      const count = salesPoints.length;
       if (count > 0) {
         write("✔", `Puntos de venta: ${count} ${plural(count, "disponible", "disponibles")}.`);
-      } else {
+      } else if (production) {
         write("⚠", NO_SALES_POINTS_MESSAGE);
+      } else {
+        write("⚠", "Homologación no informa puntos de venta: se prueba con el punto de venta 1.");
       }
     } catch (error) {
-      const message = errorMessage(error);
-      if (isMissingSalesPoints(message)) {
-        write("⚠", NO_SALES_POINTS_MESSAGE);
-      } else {
-        write("✖", `No se pudieron obtener los puntos de venta: ${message}`);
-      }
+      // Homologación has no real sales points; an error there does not block testing.
+      write(
+        production ? "✖" : "⚠",
+        `No se pudieron obtener los puntos de venta: ${errorMessage(error)}`,
+      );
     }
   };
 
-  if (credentials === undefined) {
+  if (errors > 0 || certPem === undefined || keyPem === undefined) {
     write("⚠", "No se chequean los servicios remotos porque hay errores arriba.");
   } else {
-    await checkRemoteServices(credentials.cert, credentials.key);
+    await checkRemoteServices(certPem, keyPem);
   }
 
   // 7. Summary.
@@ -276,7 +236,7 @@ export async function runDoctor(dependencies: DoctorDependencies): Promise<numbe
 
   if (errors > 0) {
     dependencies.stderr(
-      "Sugerencia: si te faltan certificados o autorizaciones, ejecutá `arcamcp setup`.\n",
+      "Sugerencia: el certificado y la autorización a wsfe se gestionan en el portal de ARCA con tu clave fiscal (WSASS en homologación).\n",
     );
   }
 

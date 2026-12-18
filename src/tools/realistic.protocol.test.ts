@@ -7,7 +7,7 @@ const mocks = getMocks();
 describe("structured output with realistic AFIP payloads", () => {
   it("documents the ResultGet envelope that FEParamGetCotizacion returns", async () => {
     const rate = { ResultGet: { MonId: "DOL", MonCotiz: 1200.5, FchCotiz: "20260614" } };
-    mocks.electronicBilling.executeRequest.mockResolvedValue(rate);
+    mocks.electronicBilling.getExchangeRate.mockResolvedValue(rate);
     const connected = await connectClient();
 
     const tool = (await connected.listTools()).tools.find((t) => t.name === "get_exchange_rate");
@@ -22,32 +22,19 @@ describe("structured output with realistic AFIP payloads", () => {
     expect(textOf(result)).toEqual(rate);
   });
 
-  it("keeps a textual CbteNro as a non-error result", async () => {
-    mocks.electronicBilling.getLastVoucher.mockResolvedValue({ CbteNro: "5" });
-
-    const result = await (
-      await connectClient()
-    ).callTool({ name: "get_last_voucher", arguments: { PtoVta: 1, CbteTipo: 11 } });
-
-    expect(result.isError).toBeUndefined();
-    expect(textOf(result)).toBe("5");
-  });
-
   it.each([
     ["a list", [{ Id: 5, Desc: "Consumidor Final", Cmp_Clase: "B,C" }]],
     // SOAP collapses a single element into an object.
     ["a single element", { Id: 5, Desc: "Consumidor Final", Cmp_Clase: "B,C" }],
   ])("exposes IVA conditions as items when AFIP returns %s", async (_case, conditions) => {
     const envelope = { ResultGet: { CondicionIvaReceptor: conditions } };
-    mocks.electronicBilling.executeRequest.mockResolvedValue(envelope);
+    mocks.electronicBilling.getTaxConditionTypes.mockResolvedValue(envelope);
 
     const result = await (
       await connectClient()
     ).callTool({ name: "get_tax_condition_types", arguments: {} });
 
-    expect(mocks.electronicBilling.executeRequest).toHaveBeenCalledWith(
-      "FEParamGetCondicionIvaReceptor",
-    );
+    expect(mocks.electronicBilling.getTaxConditionTypes).toHaveBeenCalledOnce();
     expect(result.isError).toBeUndefined();
     expect(result.structuredContent).toEqual({ items: [conditions].flat() });
     expect(textOf(result)).toEqual(envelope);

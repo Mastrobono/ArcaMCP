@@ -37,8 +37,8 @@ describe("get_certificate_status", () => {
       warningThresholdDays: 90,
     };
     const getStatus = vi.fn(() => expected);
-    vi.doMock("../services/afip/client.js", () => ({
-      default: mocks.afip,
+    vi.doMock("../services/arca/client.js", () => ({
+      default: mocks.electronicBilling,
       getDefaultCertificateStatus: () => ({ getStatus }),
     }));
     vi.resetModules();
@@ -57,7 +57,7 @@ describe("get_certificate_status", () => {
       expect(textOf(result)).toEqual(expected);
     } finally {
       await client.close();
-      vi.doUnmock("../services/afip/client.js");
+      vi.doUnmock("../services/arca/client.js");
     }
   });
 });

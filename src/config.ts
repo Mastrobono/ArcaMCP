@@ -9,12 +9,13 @@ try {
 
 export default {
   CUIT: process.env.AFIP_CUIT!,
-  PASSWORD: process.env.AFIP_PASSWORD!,
-  CERT_ALIAS: process.env.AFIP_CERT_ALIAS!,
   DEV_CERT_PATH: process.env.AFIP_DEV_CERT_PATH!,
   DEV_KEY_PATH: process.env.AFIP_DEV_KEY_PATH!,
   PROD_CERT_PATH: process.env.AFIP_PROD_CERT_PATH!,
   PROD_KEY_PATH: process.env.AFIP_PROD_KEY_PATH!,
   AFIP_PRODUCTION: process.env.AFIP_PRODUCTION === "true",
-  ACCESS_TOKEN: process.env.AFIP_SDK_ACCESS_TOKEN!,
+  /** Where the WSAA access ticket is stored. Defaults to ta-wsfe.json next to the certificate. */
+  TA_CACHE_PATH: process.env.AFIP_TA_CACHE_PATH,
+  /** Opt-in: OpenSSL security level 1 for ARCA's hosts, only if "dh key too small" appears. */
+  TLS_LEGACY_CIPHERS: process.env.AFIP_TLS_LEGACY_CIPHERS === "true",
 };

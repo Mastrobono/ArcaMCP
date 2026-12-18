@@ -92,6 +92,7 @@ Flujo recomendado:
 
 Manejo de errores:
 - Si aparece 10246/10242 sobre "Condición IVA receptor", agrega CondicionIVAReceptorId y reintenta tras confirmación.
+- Si la creación devuelve el código EMISSION_OUTCOME_UNKNOWN, NO reintentes: la respuesta de ARCA se perdió y el comprobante pudo haberse emitido. Consulta get_last_voucher y get_voucher_info y muéstrale al usuario lo que encuentres.
 - Registra mensajes claros cuando un dato obligatorio falta y evita suposiciones; consulta al usuario.
 
 Salida esperada antes de ejecutar (ejemplo de resumen):

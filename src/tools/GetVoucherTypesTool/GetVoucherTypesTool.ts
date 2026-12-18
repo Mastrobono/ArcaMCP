@@ -1,4 +1,4 @@
-import afip from "../../services/afip/client.js";
+import arca from "../../services/arca/client.js";
 import { AFIP_CATALOG_CACHE_TTL_MS, createCatalogTool } from "../catalogToolFactory.js";
 
 export const GetVoucherTypesTool = createCatalogTool({
@@ -7,5 +7,5 @@ export const GetVoucherTypesTool = createCatalogTool({
   description:
     "Obtiene los tipos de comprobantes disponibles en AFIP (Factura A, B, C, Nota de Crédito, etc.).",
   cacheTtlMs: AFIP_CATALOG_CACHE_TTL_MS,
-  fetcher: () => afip.ElectronicBilling.getVoucherTypes(),
+  fetcher: () => arca.getVoucherTypes(),
 });
