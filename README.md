@@ -16,6 +16,22 @@ de abrir una conexión.
 > sigue usando Afip SDK. Este fork se usa desde el repositorio compilado
 > (`node dist/index.js`).
 
+## Por qué directo y no con Afip SDK
+
+Afip SDK es el camino más común y el más rápido para empezar: resuelve la
+firma, el SOAP y el ticket de acceso, y por eso el proyecto original lo usa.
+El costo es que no es de ARCA. Es un servicio comercial de una empresa privada
+(DUI LLC, Estados Unidos) que recibe tu certificado **y tu clave privada**, la
+guarda cifrada y la puede usar para operar en tu nombre. Su plan gratis tiene
+límites de CUIT y de pedidos.
+
+Para una persona que emite sus propias facturas, la clave privada es lo único
+que no debería salir de su máquina: con ella se emite a su nombre sin la clave
+fiscal. Hablar directo con WSAA y WSFEv1 pide resolver tres cosas (firmar un
+CMS, armar el SOAP y guardar el ticket de acceso para no pedir uno nuevo en
+cada arranque), y a cambio la clave queda en tu PC y no dependés de un
+servicio de terceros ni de sus planes.
+
 ## Cómo funciona el cliente directo
 
 El código vive en `src/services/arca/`:
